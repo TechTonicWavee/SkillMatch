@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  free
+  pro
+  enterprise
+}
+
+enum AnalysisStatus {
+  pending
+  processing
+  complete
+  failed
+}
+
+model User {
+  id                       String           @id @default(uuid())
+  email                    String           @unique
+  password_hash            String
+  name                     String?
+  plan                     Plan             @default(free)
+  analyses_used_this_month Int              @default(0)
+  created_at               DateTime         @default(now())
+  resumes                  Resume[]
+  applications             JobApplication[]
+
+  @@map("users")
+}
+
+model Resume {
+  id              String     @id @default(uuid())
+  user_id         String
+  file_url        String
+  raw_text        String?
+  parsed_sections Json?
+  label           String?
+  version         Int        @default(1)
+  created_at      DateTime   @default(now())
+  user            User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  analyses        Analysis[]
+
+  @@index([user_id])
+  @@map("resumes")
+}
+
+model Analysis {
+  id                  String         @id @default(uuid())
+  resume_id           String
+  job_role            String
+  target_company      String?
+  ats_score           Int?
+  hm_score            Int?
+  missing_skills      Json?
+  suggestions         Json?
+  red_flags           Json?
+  salary_range_before Json?
+  salary_range_after  Json?
+  roadmap             Json?
+  personality_fingerprint String?
+  status              AnalysisStatus @default(pending)
+  created_at          DateTime       @default(now())
+  resume              Resume         @relation(fields: [resume_id], references: [id], onDelete: Cascade)
+
+  @@index([resume_id])
+  @@map("analyses")
+}
+
+model JobMarketCache {
+  id              String   @id @default(uuid())
+  job_role        String
+  location        String   @default("global")
+  trending_skills Json?
+  sample_jd_texts Json?
+  fetched_at      DateTime @default(now())
+  expires_at      DateTime
+
+  @@unique([job_role, location])
+  @@map("job_market_cache")
+}
+
+model JobApplication {
+  id         String   @id @default(uuid())
+  user_id    String
+  company    String
+  role       String
+  applied_at DateTime @default(now())
+  resume_id  String?
+  status     String   @default("applied")
+  notes      String?
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("job_applications")
+}

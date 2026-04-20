@@ -1,0 +1,11 @@
+import { Router } from "express";
+import { requireAuth } from "../middleware/auth";
+import { analysisRateLimiter } from "../middleware/rateLimiter";
+import { startAnalysis, getAnalysis, getRecentAnalyses, rewriteBullet, generateCoverLetter } from "../controllers/analyseController";
+export const analyseRouter = Router();
+analyseRouter.use(requireAuth);
+analyseRouter.get("/recent", getRecentAnalyses);
+analyseRouter.post("/", analysisRateLimiter, startAnalysis);
+analyseRouter.get("/:id", getAnalysis);
+analyseRouter.post("/:id/rewrite", rewriteBullet);
+analyseRouter.post("/:id/cover-letter", generateCoverLetter);
